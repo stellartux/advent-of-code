@@ -11,12 +11,14 @@ const opcodes: EnumLike = {
   [6]: "jump-if-false",
   [7]: "less-than",
   [8]: "equals",
+  [9]: "relative-base-offset",
   [99]: "halt",
 };
 
 const parameterMode: EnumLike = {
   [0]: "position",
   [1]: "immediate",
+  [2]: "relative",
 };
 
 for (const obj of [opcodes, parameterMode]) {
@@ -35,30 +37,43 @@ function* defaultInput() {
 }
 
 export class IntCode {
-  memory;
+  memory: bigint[];
   ip = 0;
   #program;
   #input;
-  output: number[] = [];
+  #rbo = 0n;
+  output: bigint[] = [];
   debug = false;
 
   constructor(
     program: number[],
-    input: Iterator<number, void, void> = defaultInput(),
+    input: Iterator<number | bigint, void, void> = defaultInput(),
   ) {
     this.#program = program;
-    this.memory = new Int32Array(program);
+    this.memory = program.map(BigInt);
     this.#input = input;
   }
 
-  get(i: number, mode = 1) {
-    let result;
-    if (mode === 0) {
-      result = this.memory[this.memory[i]];
-    } else if (mode === 1) {
-      result = this.memory[i];
+  #get(i: number | bigint) {
+    if (i < this.memory.length) {
+      return (this.memory[Number(i)] ??= 0n);
     } else {
-      throw new Error("Unexpected parameter mode " + mode);
+      return 0n;
+    }
+  }
+
+  get(i: number, mode = 1) {
+    let result: bigint;
+    if (mode === 0) {
+      result = this.#get(this.#get(i));
+    } else if (mode === 1) {
+      result = this.#get(i);
+    } else if (mode === 2) {
+      result = this.#get(this.#get(i) + this.#rbo);
+    } else {
+      throw new Error(
+        "Unexpected parameter mode " + mode + " (" + typeof mode + ")",
+      );
     }
     if (this.debug) {
       console.debug(`Get ${i} in mode ${mode} = ${result}`);
@@ -66,14 +81,18 @@ export class IntCode {
     return result;
   }
 
-  set(i: number, x: number, mode = 0) {
+  set(i: number, x: bigint | number, mode = 0) {
+    if (this.debug) {
+      console.debug(`Setting ${i} (mode ${mode}) to ${x}`);
+    }
     if (mode === 0) {
-      if (this.debug) {
-        console.debug(`Setting ${i} (mode ${mode}) to ${x}`);
-      }
-      this.memory[this.memory[i]] = x;
+      this.memory[Number(this.memory[i])] = BigInt(x);
+    } else if (mode === 2) {
+      this.memory[Number(this.memory[i] + this.#rbo)] = BigInt(x);
     } else {
-      throw new Error("Unexpected parameter mode " + mode);
+      throw new Error(
+        "Unexpected parameter mode " + mode + " (" + typeof mode + ")",
+      );
     }
     return this;
   }
@@ -84,8 +103,21 @@ export class IntCode {
     }
   }
 
+  *eachOutput() {
+    while (true) {
+      this.output.length = 0;
+      while (this.ip < this.memory.length && this.output.length === 0) {
+        this.step();
+      }
+      if (this.output.length === 0) {
+        break;
+      }
+      yield* this.output;
+    }
+  }
+
   step() {
-    const [opcode, ...modes] = this.#params(this.memory[this.ip]);
+    const [opcode, ...modes] = this.#params(this.get(this.ip));
     if (!this[opcode]) {
       console.warn(this.ip, ":", opcode, ...modes);
     }
@@ -96,19 +128,19 @@ export class IntCode {
   }
 
   reset() {
-    this.memory.set(this.#program);
+    this.memory = this.#program.map(BigInt);
     this.ip = 0;
-    this.output.length = 0
+    this.output.length = 0;
     return this;
   }
 
-  #params(x: number) {
+  #params(x: bigint) {
     return [
-      x % 100,
-      Math.floor(x / 100) % 10,
-      Math.floor(x / 1000) % 10,
-      Math.floor(x / 10000) % 10,
-    ];
+      x % 100n,
+      (x / 100n) % 10n,
+      (x / 1000n) % 10n,
+      (x / 10000n) % 10n,
+    ].map(Number);
   }
 
   [opcodes.add](mode1: number, mode2: number, mode3: number) {
@@ -122,11 +154,11 @@ export class IntCode {
     this.ip += 4;
   }
 
-  [opcodes.mul](mode1: number, mode2: number) {
+  [opcodes.mul](mode1: number, mode2: number, mode3: number) {
     const param1 = this.get(this.ip + 1, mode1);
     const param2 = this.get(this.ip + 2, mode2);
     const result = param1 * param2;
-    this.set(this.ip + 3, result);
+    this.set(this.ip + 3, result, mode3);
     this.ip += 4;
   }
 
@@ -146,8 +178,8 @@ export class IntCode {
 
   [opcodes["jump-if-true"]](mode1: number, mode2: number) {
     const param1 = this.get(this.ip + 1, mode1);
-    if (param1 !== 0) {
-      this.ip = this.get(this.ip + 2, mode2);
+    if (param1 !== 0n) {
+      this.ip = Number(this.get(this.ip + 2, mode2));
     } else {
       this.ip += 3;
     }
@@ -155,8 +187,8 @@ export class IntCode {
 
   [opcodes["jump-if-false"]](mode1: number, mode2: number) {
     const param1 = this.get(this.ip + 1, mode1);
-    if (param1 === 0) {
-      this.ip = this.get(this.ip + 2, mode2);
+    if (param1 === 0n) {
+      this.ip = Number(this.get(this.ip + 2, mode2));
     } else {
       this.ip += 3;
     }
@@ -174,6 +206,11 @@ export class IntCode {
     const param2 = this.get(this.ip + 2, mode2);
     this.set(this.ip + 3, param1 === param2 ? 1 : 0, mode3);
     this.ip += 4;
+  }
+
+  [opcodes["relative-base-offset"]](mode: number) {
+    this.#rbo += this.get(this.ip + 1, mode);
+    this.ip += 2;
   }
 
   [opcodes.halt]() {
