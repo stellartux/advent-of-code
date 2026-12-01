@@ -28,7 +28,5 @@ function partTwo(input: Input) {
 
 const input = load(Deno.args[0]);
 for (const part of [partOne, partTwo]) {
-  console.time(part.name);
   console.log(part(input));
-  console.timeEnd(part.name);
 }
