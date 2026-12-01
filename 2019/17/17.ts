@@ -1,6 +1,6 @@
 // https://adventofcode.com/2019/day/17
 
-import { IntCode } from "../intcode.ts";
+import { ascii, IntCode } from "../intcode.ts";
 import { groupsOf } from "../../helpers/utils.ts";
 
 function loadGrid(program: string) {
@@ -180,24 +180,15 @@ function pathToGraph(path: string[], n = 2) {
 //   console.log(pathToGraph(path, i));
 // }
 
-function* ascii(str: string | null) {
-  if (str) {
-    for (let i = 0; i < str.length; ++i) {
-      yield str.charCodeAt(i);
-    }
-    yield 10;
-  }
-}
-
 function partTwo() {
-  function* input() {
-    yield* ascii("A,B,A,C,A,B,C,B,C,B");
-    yield* ascii("R,8,L,10,L,12,R,4");
-    yield* ascii("R,8,L,12,R,4,R,4");
-    yield* ascii("R,8,L,10,R,8");
-    yield* ascii("n");
-  }
-  const interpreter = IntCode.from(program, input());
+  const input = ascii(
+    "A,B,A,C,A,B,C,B,C,B",
+    "R,8,L,10,L,12,R,4",
+    "R,8,L,12,R,4,R,4",
+    "R,8,L,10,R,8",
+    "n",
+  );
+  const interpreter = IntCode.from(program, input);
   interpreter.memory[0] = 2n;
   try {
     interpreter.run();
@@ -210,4 +201,4 @@ function partTwo() {
 
 const result = partTwo();
 
-console.log(result.filter((x) => x > 128)[0].toString())
+console.log(result.filter((x) => x > 128)[0].toString());

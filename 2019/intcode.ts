@@ -32,6 +32,8 @@ function* defaultInput() {
     const value = Number(prompt("Input a number"));
     if (!isNaN(value)) {
       yield value;
+    } else {
+      break;
     }
   }
 }
@@ -219,5 +221,14 @@ export class IntCode {
 
   static from(program: string, input?: Iterator<number, void, void>) {
     return new IntCode(program.trim().split(",").map(Number), input);
+  }
+}
+
+export function* ascii(...strs: string[]) {
+  for (const str of strs) {
+    for (let i = 0; i < str.length; ++i) {
+      yield str.charCodeAt(i);
+    }
+    yield 10;
   }
 }
