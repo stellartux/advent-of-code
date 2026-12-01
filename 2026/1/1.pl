@@ -7,22 +7,21 @@
 :- initialization(main, main).
 :- use_module([library(dcg/basics), library(dcg/high_order)]).
 
-load(Filename, Input) :-
-    once(phrase_from_file(load(IDs), Filename)),
-    msort(IDs, SortedIDs),
-    clumped(SortedIDs, Clumped),
-    sort(2, @>=, Clumped, Input).
+load(Filename, Input) :- once(phrase_from_file(load(Input), Filename)).
 
 load(Result) --> sequence(line, Result), eol.
 line(ID) --> integer(ID), eol.
 
-part_one([A - _, B - _, C - _ | _], Result) :-
+sort_by_frequency --> msort, clumped, sort(2, @>=), pairs_keys.
+
+part_one([A, B, C | _], Result) :-
     Result is A * B * C.
 
 part_two --> reverse, part_one.
 
 main([File]) :-
-    load(File, Input),
+    load(File, Input0),
+    sort_by_frequency(Input0, Input),
     part_one(Input, ResultOne),
     writeln(ResultOne),
     part_two(Input, ResultTwo),
