@@ -3,8 +3,14 @@ export interface Position {
   y: number;
 }
 
-// deno-lint-ignore ban-types
-export class Map2D<Value extends {}> implements Map<Position, Value> {
+export function* neighbours4({ x, y }: Position) {
+  yield { x, y: y - 1 };
+  yield { x: x - 1, y };
+  yield { x: x + 1, y };
+  yield { x, y: y + 1 };
+}
+
+export class Map2D<Value> implements Map<Position, Value> {
   #rows = new Map<number, Map<number, Value>>();
 
   constructor(grid?: Value[][]) {
@@ -15,13 +21,16 @@ export class Map2D<Value extends {}> implements Map<Position, Value> {
     }
   }
 
-  get bounds(): [maxX: number, maxY: number] {
-    let maxX = 0, maxY = 0;
+  get bounds(): [maxX: number, maxY: number, minX: number, minY: number] {
+    let maxX = Number.MIN_SAFE_INTEGER, maxY = Number.MIN_SAFE_INTEGER;
+    let minX = Number.MAX_SAFE_INTEGER, minY = Number.MAX_SAFE_INTEGER;
     for (const { x, y } of this.keys()) {
       if (x > maxX) maxX = x;
+      if (x < minX) minX = x;
       if (y > maxY) maxY = y;
+      if (y < minY) minY = y;
     }
-    return [maxX, maxY];
+    return [maxX, maxY, minX, minY];
   }
 
   // Map interface
@@ -40,8 +49,7 @@ export class Map2D<Value extends {}> implements Map<Position, Value> {
       key: Position,
       map: Map<Position, Value>,
     ) => void,
-    // deno-lint-ignore no-explicit-any
-    thisArg?: any,
+    thisArg?: unknown,
   ): void {
     for (const [key, value] of this.entries()) {
       callbackfn.call(thisArg, value, key, this);
@@ -118,3 +126,45 @@ export class Map2D<Value extends {}> implements Map<Position, Value> {
     return "Map2D";
   }
 }
+
+export class Set2D implements ReadonlySetLike<Position> {
+  #map;
+  constructor() {
+    this.#map = new Map2D<Position>();
+  }
+  [Symbol.iterator](): SetIterator<Position> {
+    return this.keys();
+  }
+  forEach(callbackfn: (value: Position, value2: Position, set: Set2D) => void, thisArg?: unknown): void {
+    for (const value of this.values()) {
+      callbackfn.call(thisArg, value, value, this)
+    }
+  }
+  get size() {
+    return this.#map.size;
+  }
+  entries(): SetIterator<[Position, Position]> {
+    return this.#map.entries();
+  }
+  keys(): SetIterator<Position> {
+    return this.#map.keys();
+  }
+  values(): SetIterator<Position> {
+    return this.#map.keys();
+  }
+  [Symbol.toStringTag]: string = "Set2D";
+  has(position: Position) {
+    return this.#map.has(position);
+  }
+  add(position: Position) {
+    this.#map.set(position, position);
+    return this;
+  }
+  clear() {
+    this.#map.clear();
+  }
+  delete(position: Position) {
+    return this.#map.delete(position);
+  }
+}
+
