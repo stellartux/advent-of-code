@@ -1,11 +1,14 @@
 import { IntCode } from "../intcode.ts";
-import { groupsOf } from "../../helpers/utils.ts";
+import { asyncGroupsOf } from "../../helpers/utils.ts";
 
 const program = Deno.readTextFileSync(Deno.args[0] ?? "input.txt");
 
 let interpreter = IntCode.from(program);
 
-const groups = [...groupsOf(3, interpreter.eachOutput())];
+const groups: bigint[][] = []
+for await (const group of asyncGroupsOf(3, interpreter.eachOutput())) {
+  groups.push(group)
+}
 
 const width = Math.max(...groups.map((g) => Number(g[0]))) + 1;
 const height = Math.max(...groups.map((g) => Number(g[1]))) + 1;
@@ -33,12 +36,12 @@ console.log(result.toString());
 
 // Deno.stdin.setRaw(true);
 
-// const buffer = new Uint8Array(1);
+// const buffer = new Uint8Array(8);
 // const reader = Deno.stdin.readable.getReader();
 
 let score = 0;
 
-function* manual() {
+async function* manual() {
   while (true) {
     // console.log("Score:", score);
     console.clear();
@@ -100,7 +103,7 @@ function* manual() {
   }
 }
 
-function* automatic() {
+async function* automatic() {
   while (true) {
     const paddleX = grid.find((row) => row.includes(3))?.indexOf(3) as number;
     const ballX = grid.find((row) => row.includes(4))?.indexOf(4) as number;
@@ -123,7 +126,7 @@ interpreter.memory[0] = 2n;
 
 try {
   console.log("\x1b[?1049h");
-  for (const [x, y, id] of groupsOf(3, interpreter.eachOutput())) {
+  for await (const [x, y, id] of asyncGroupsOf(3, interpreter.eachOutput())) {
     if (x === -1n && y === 0n) {
       score = Number(id);
     } else {

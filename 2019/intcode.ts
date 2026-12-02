@@ -27,7 +27,7 @@ for (const obj of [opcodes, parameterMode]) {
   }
 }
 
-function* defaultInput() {
+async function* defaultInput() {
   while (true) {
     const value = Number(prompt("Input a number"));
     if (!isNaN(value)) {
@@ -49,7 +49,7 @@ export class IntCode {
 
   constructor(
     program: number[],
-    input: Iterator<number | bigint, void, void> = defaultInput(),
+    input: AsyncIterator<number | bigint, void, void> = defaultInput(),
   ) {
     this.#program = program;
     this.memory = program.map(BigInt);
@@ -99,17 +99,17 @@ export class IntCode {
     return this;
   }
 
-  run() {
+  async run() {
     while (this.ip < this.memory.length) {
-      this.step();
+      await this.step();
     }
   }
 
-  *eachOutput() {
+  async *eachOutput() {
     while (true) {
       this.output.length = 0;
       while (this.ip < this.memory.length && this.output.length === 0) {
-        this.step();
+        await this.step();
       }
       if (this.output.length === 0) {
         break;
@@ -118,7 +118,7 @@ export class IntCode {
     }
   }
 
-  step() {
+  async step() {
     const [opcode, ...modes] = this.#params(this.get(this.ip));
     if (!this[opcode]) {
       console.warn(this.ip, ":", opcode, ...modes);
@@ -126,7 +126,7 @@ export class IntCode {
     if (this.debug) {
       console.log("Executing", opcodes[opcode], "with modes", ...modes);
     }
-    this[opcode](...modes);
+    await this[opcode](...modes);
   }
 
   reset() {
@@ -164,8 +164,8 @@ export class IntCode {
     this.ip += 4;
   }
 
-  [opcodes.input](mode: number) {
-    const value = this.#input.next().value;
+  async [opcodes.input](mode: number) {
+    const value = (await this.#input.next()).value;
     if (value === undefined) {
       throw new Error("Unexpected end of input");
     }
@@ -219,12 +219,12 @@ export class IntCode {
     this.ip = this.memory.length + 1;
   }
 
-  static from(program: string, input?: Iterator<number, void, void>) {
+  static from(program: string, input?: AsyncIterator<number, void, void>) {
     return new IntCode(program.trim().split(",").map(Number), input);
   }
 }
 
-export function* ascii(...strs: string[]) {
+export async function* ascii(...strs: string[]) {
   for (const str of strs) {
     for (let i = 0; i < str.length; ++i) {
       yield str.charCodeAt(i);

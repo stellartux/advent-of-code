@@ -18,6 +18,26 @@ export function* groupsOf<T>(n: number, iterable: Iterable<T>): Generator<T[]> {
   }
 }
 
+export async function* asyncGroupsOf<T>(n: number, iterable: AsyncIterable<T>): AsyncGenerator<T[]> {
+  const iterator = iterable[Symbol.asyncIterator]();
+  let value: T, done: boolean | undefined = false;
+  while (!done) {
+    const result: T[] = [];
+    for (let i = 0; i < n; ++i) {
+      ({ value, done } = await iterator.next());
+      if (done) {
+        if (result.length > 0) {
+          yield result;
+        }
+        return;
+      } else {
+        result.push(value);
+      }
+    }
+    yield result;
+  }
+}
+
 export function countmap<T>(iterable: Iterable<T>) {
   const result = new Map<T, number>();
   for (const value of iterable) {

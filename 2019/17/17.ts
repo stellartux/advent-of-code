@@ -3,9 +3,9 @@
 import { ascii, IntCode } from "../intcode.ts";
 import { groupsOf } from "../../helpers/utils.ts";
 
-function loadGrid(program: string) {
+async function loadGrid(program: string) {
   const interpreter = IntCode.from(program);
-  interpreter.run();
+  await interpreter.run();
 
   const grid: string[][] = [[]];
 
@@ -39,7 +39,7 @@ function partOne(grid: string[][]) {
 }
 
 const program = Deno.readTextFileSync(Deno.args[0]);
-const grid = loadGrid(program);
+const grid = await loadGrid(program);
 console.log(partOne(grid));
 // console.log(grid.map((row) => row.join("")).join("\n"));
 
@@ -180,7 +180,7 @@ function pathToGraph(path: string[], n = 2) {
 //   console.log(pathToGraph(path, i));
 // }
 
-function partTwo() {
+async function partTwo() {
   const input = ascii(
     "A,B,A,C,A,B,C,B,C,B",
     "R,8,L,10,L,12,R,4",
@@ -191,7 +191,7 @@ function partTwo() {
   const interpreter = IntCode.from(program, input);
   interpreter.memory[0] = 2n;
   try {
-    interpreter.run();
+    await interpreter.run();
   } catch (e) {
     console.log(String.fromCharCode(...interpreter.output.map(Number)));
     throw e;
@@ -199,6 +199,6 @@ function partTwo() {
   return interpreter.output;
 }
 
-const result = partTwo();
+const result = await partTwo();
 
 console.log(result.filter((x) => x > 128)[0].toString());

@@ -15,7 +15,7 @@ enum PanelColor {
   black,
   white,
 }
-function solve(program: string, panels = new Map2D<PanelColor>()) {
+async function solve(program: string, panels = new Map2D<PanelColor>()) {
   let x = 0;
   let y = 0;
   let direction = Direction.up;
@@ -42,7 +42,7 @@ function solve(program: string, panels = new Map2D<PanelColor>()) {
     }
   }
 
-  function* camera() {
+  async function* camera() {
     while (true) {
       yield panels.get({ x, y }) ?? PanelColor.black;
     }
@@ -51,7 +51,7 @@ function solve(program: string, panels = new Map2D<PanelColor>()) {
   const interpreter = IntCode.from(program, camera());
   let mode = 0;
 
-  for (const output of interpreter.eachOutput()) {
+  for await (const output of interpreter.eachOutput()) {
     if (mode === 0) {
       panels.set({ x, y }, Number(output));
     } else {
@@ -68,14 +68,14 @@ function solve(program: string, panels = new Map2D<PanelColor>()) {
   return panels;
 }
 
-function partOne(program: string) {
-  return solve(program).size;
+async function partOne(program: string) {
+  return (await solve(program)).size.toString();
 }
 
-function partTwo(program: string) {
+async function partTwo(program: string) {
   const panels = new Map2D<PanelColor>();
   panels.set({ x: 0, y: 0 }, PanelColor.white);
-  solve(program, panels);
+  await solve(program, panels);
   const [maxX, maxY, minX, minY] = panels.bounds;
   let result = ''
   for (let y = minY; y <= maxY; ++y) {
@@ -90,6 +90,6 @@ function partTwo(program: string) {
 const input = Deno.readTextFileSync(Deno.args[0] ?? "input.txt");
 for (const part of [partOne, partTwo]) {
   console.time(part.name);
-  console.log(part(input));
+  console.log(await part(input));
   console.timeEnd(part.name);
 }

@@ -5,19 +5,19 @@ function load(filepath: string) {
 }
 
 const intcode = load(Deno.args[0] ?? "input.txt")
-intcode.memory[1] = 12
-intcode.memory[2] = 2
+intcode.memory[1] = 12n
+intcode.memory[2] = 2n
 intcode.run()
-console.log(intcode.get(0))
+console.log(intcode.get(0).toString())
 
-for (let noun = 0; noun <= 99; ++noun) {
-  for (let verb = 0; verb <= 99; ++verb) {
+for (let noun = 0n; noun <= 99n; ++noun) {
+  for (let verb = 0n; verb <= 99n; ++verb) {
     intcode.reset()
     intcode.memory[1] = noun
     intcode.memory[2] = verb
-    intcode.run()
-    if (intcode.get(0) === 19690720) {
-      console.log(100 * noun + verb)
+    await intcode.run()
+    if (intcode.get(0) === 19690720n) {
+      console.log((100n * noun + verb).toString())
       Deno.exit(0)
     }
   }

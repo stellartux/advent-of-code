@@ -4,29 +4,28 @@ import { IntCode } from "../intcode.ts";
 
 const program = Deno.readTextFileSync(Deno.args[0]);
 
-function partOne(n = 50) {
+async function* yieldXY(x: number, y: number) {
+  yield x;
+  yield y;
+}
+
+async function partOne(n = 50) {
   let result = 0;
-  const grid: string[][] = []
+  const grid: string[][] = [];
   for (let y = 0; y < n; ++y) {
-    grid[y] = []
+    grid[y] = [];
     for (let x = 0; x < n; ++x) {
-      const interpreter = IntCode.from(
-        program,
-        function* () {
-          yield x;
-          yield y;
-        }(),
-      );
-      interpreter.run();
+      const interpreter = IntCode.from(program, yieldXY(x, y));
+      await interpreter.run();
       result += Number(interpreter.output[0]);
-      grid[y][x] = interpreter.output[0] === 1n ? "#" : "."
+      grid[y][x] = interpreter.output[0] === 1n ? "#" : ".";
     }
   }
-  console.log(grid.map((row) => row.join('')).join('\n'))
+  // console.log(grid.map((row) => row.join("")).join("\n"));
   return result;
 }
 
-console.log(partOne());
+console.log((await partOne()).toString());
 
 class ReadingGrid {
   grid;
@@ -35,27 +34,27 @@ class ReadingGrid {
     this.grid = grid;
   }
 
-  get(x: number, y: number) {
+  async get(x: number, y: number) {
     if (x < 0 || y < 0) {
       return ".";
     }
     this.grid[y] ??= [];
     if (!this.grid[y][x]) {
-      const interpreter = IntCode.from(program, [x, y][Symbol.iterator]());
-      interpreter.run();
+      const interpreter = IntCode.from(program, yieldXY(x, y));
+      await interpreter.run();
       this.grid[y][x] = interpreter.output[0] === 1n ? "#" : ".";
     }
     return this.grid[y][x];
   }
 }
 
-function partTwo(n = 100) {
+async function partTwo(n = 100) {
   const grid = new ReadingGrid();
   for (let y = 0; y < 1323; ++y) {
     nextX: for (let x = 0; x < 1323; ++x) {
       for (let yy = y; yy < y + n; ++yy) {
         for (let xx = x; xx < x + n; ++xx) {
-          if (grid.get(xx, yy) !== "#") {
+          if (await grid.get(xx, yy) !== "#") {
             continue nextX;
           }
         }
@@ -66,4 +65,4 @@ function partTwo(n = 100) {
   return -1;
 }
 
-console.log(partTwo().toString());
+console.log((await partTwo()).toString());

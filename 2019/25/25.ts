@@ -24,7 +24,7 @@ Map :              | Warp Drive Maintenance |
                               | candy cane          |             | hypercube       | space law space brochure |
                               |---------------------|             |--------------------------------------------|
 */
-function* input() {
+async function* input() {
   yield* ascii(
     "south",
     "west",
@@ -97,7 +97,7 @@ function* input() {
 try {
   const interpreter = IntCode.from(program, input());
   const line: number[] = [];
-  for (const output of interpreter.eachOutput()) {
+  for await (const output of interpreter.eachOutput()) {
     if (output === 10n) {
       console.log(String.fromCharCode(...line));
       line.length = 0;
