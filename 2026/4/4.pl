@@ -5,7 +5,7 @@
 :- module(aoc2026day4, []).
 :- module(aoc2026day4).
 :- initialization(main, main).
-:- use_module([library(clpfd), library(dcg/basics), library(dcg/high_order)]).
+:- use_module([library(dcg/basics), library(dcg/high_order)]).
 
 load(Filename, Input) :- once(phrase_from_file(load(Input), Filename)).
 
@@ -24,20 +24,15 @@ input_length(Barcode, PrefixLength) :-
     between(1, BarcodeLength, PrefixLength),
     length(Prefix, PrefixLength),
     append(Prefix, Loop, Loop),
-    prefix(Barcode, Loop),
-    !.
+    prefix(Barcode, Loop).
 
-part_one(Barcodes, Result) :-
-    aggregate_all(sum(Length), (
-        member(Barcode, Barcodes),
-        input_length(Barcode, Length)
-    ), Result).
-
-part_two --> flatten, input_length.
+part_one --> maplist(input_length), sum_list.
+part_two --> flatten, input_length, !.
 
 main([File]) :-
-    load(File, Input),
-    time(part_one(Input, ResultOne)),
+    load(File, InputOne),
+    time(part_one(InputOne, ResultOne)),
     writeln(ResultOne),
-    time(part_two(Input, ResultTwo)),
+    load(File, InputTwo),
+    time(part_two(InputTwo, ResultTwo)),
     writeln(ResultTwo).
