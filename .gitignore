@@ -9,3 +9,4 @@
 input*.txt
 example*.txt
 **/out/*
+*.dot

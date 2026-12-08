@@ -10,11 +10,13 @@
     moore_neighbourhood/2,
     rb_map_with_keys/3,
     von_neumann_neighbourhood/2,
+    ugraph_graphviz//1,
     yxth0/3,
     yxth1/3
 ]).
 :- use_module(library(clpfd)).
 :- use_module(library(dcg/basics)).
+:- use_module(library(dcg/high_order)).
 
 :- meta_predicate load_coords(3, 2, -).
 %!  load_coords(:Accept, :Reject, -Result) is det.
@@ -154,3 +156,8 @@ yxth0(yx(Y, X)) --> nth0(Y), nth0(X).
 %!  yxth1(-YX, +Grid, +Value) is nondet.
 %!  yxth1(+YX, +Grid, -Value) is det.
 yxth1(yx(Y, X)) --> nth1(Y), nth1(X).
+
+ugraph_graphviz(UGraph) --> "digraph {\n", sequence(ugraph_graphviz_, UGraph), "}".
+
+ugraph_graphviz_(V0 - V1s) -->
+    "\t", atom(V0), " -> {", sequence(atom, " ", V1s), "}\n".
