@@ -3,10 +3,10 @@
     fixed_point/3,
     load_coords/5,
     load_coords_from_file/4,
-    map_grid0/3,
-    map_grid1/3,
-    maplist_with_nth0/3,
-    maplist_with_nth1/3,
+    map_grid0/2, map_grid0/3,
+    map_grid1/2, map_grid1/3,
+    maplist_with_nth0/2, maplist_with_nth0/3,
+    maplist_with_nth1/2, maplist_with_nth1/3,
     moore_neighbourhood/2,
     rb_map_with_keys/3,
     von_neumann_neighbourhood/2,
@@ -21,7 +21,7 @@
 :- meta_predicate load_coords(3, 2, -).
 %!  load_coords(:Accept, :Reject, -Result) is det.
 %   Result is a list of pairs of yx(Y, X)-ArgumentOfAccept
-load_coords(Accept, Reject, Result) --> load_coords_(0, 0, Accept, Reject, Result), !.
+load_coords(Accept, Reject, Result) --> load_coords_(0, 0, Accept, Reject, Result), !, { Result \== [] }.
 
 :- meta_predicate load_coords_from_file(3, 2, +, -).
 %!  load_coords_from_file(:Accept, :Reject, ++Filename, -Result) is det.
@@ -115,12 +115,29 @@ map_with_keys(black(L,K,V,R),Goal,NewTree,Nil) =>
     map_with_keys(L,Goal,NL,Nil),
     map_with_keys(R,Goal,NR,Nil).
 
+:- meta_predicate maplist_with_nth0(2, +).
+maplist_with_nth0(Goal, List) :-
+    length(List, Length),
+    (   succ(LastIndex, Length)
+    ->  numlist(0, LastIndex, N0s),
+        maplist(Goal, N0s, List)
+    ;   List = []
+    ).
+
 :- meta_predicate maplist_with_nth0(3, +, -).
 maplist_with_nth0(Goal, List0, List) :-
     length(List0, Length),
     (   succ(LastIndex, Length)
     ->  numlist(0, LastIndex, N0s),
         maplist(Goal, N0s, List0, List)
+    ;   List = []
+    ).
+
+:- meta_predicate maplist_with_nth1(2, +).
+maplist_with_nth1(Goal, List) :-
+    length(List, LastIndex),
+    (   numlist(1, LastIndex, Ns)
+    ->  maplist(Goal, Ns, List)
     ;   List = []
     ).
 
@@ -132,6 +149,14 @@ maplist_with_nth1(Goal, List0, List) :-
     ;   List = []
     ).
 
+:- meta_predicate map_grid0(2, +).
+map_grid0(Goal, Grid) :-
+    maplist_with_nth0({Goal}/[Y, Row] >> (
+        maplist_with_nth0({Goal, Y}/[X, T] >> (
+            call(Goal, yx(Y, X), T)
+        ), Row)
+    ), Grid).
+
 :- meta_predicate map_grid0(3, +, -).
 map_grid0(Goal, Grid0, Grid) :-
     maplist_with_nth0({Goal}/[Y, Row0, Row] >> (
@@ -140,6 +165,14 @@ map_grid0(Goal, Grid0, Grid) :-
         ), Row0, Row)
     ), Grid0, Grid).
 
+
+:- meta_predicate map_grid1(2, +).
+map_grid1(Goal, Grid) :-
+    maplist_with_nth1({Goal}/[Y, Row] >> (
+        maplist_with_nth1({Goal, Y}/[X, T] >> (
+            call(Goal, yx(Y, X), T)
+        ), Row)
+    ), Grid).
 
 :- meta_predicate map_grid1(3, +, -).
 map_grid1(Goal, Grid0, Grid) :-
