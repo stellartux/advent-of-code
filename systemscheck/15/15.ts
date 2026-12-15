@@ -29,20 +29,12 @@ interface AngularPoint {
 
 class Torus {
   grid;
-  #previous;
-  #previous1;
-  #previous2;
-  #previous3;
   #size;
   constructor(
     points: Iterable<{ phi: number; theta: number; plankton: Plankton }>,
     size = 360,
   ) {
-    this.grid = new Uint8Array(size * size);
-    this.#previous = new Uint8Array(size * size);
-    this.#previous1 = new Uint8Array(size * size);
-    this.#previous2 = new Uint8Array(size * size);
-    this.#previous3 = new Uint8Array(size * size);
+    this.grid = new Uint16Array(size * size);
     this.#size = size;
     for (const point of points) {
       this.set(point, point.plankton);
@@ -50,15 +42,15 @@ class Torus {
   }
 
   get({ phi, theta }: AngularPoint) {
-    return this.grid[this.#size * phi + theta];
+    return this.grid[this.#size * phi + theta] & 3;
   }
 
   getPrevious({ phi, theta }: AngularPoint) {
-    return this.#previous[this.#size * phi + theta];
+    return (this.grid[this.#size * phi + theta] >> 2) & 3;
   }
 
   set({ phi, theta }: AngularPoint, plankton: Plankton) {
-    this.grid[this.#size * phi + theta] = plankton;
+    this.grid[this.#size * phi + theta] |= plankton & 3;
   }
 
   *withinRangeOf({ phi, theta }: AngularPoint, maxOffset = 2) {
@@ -86,8 +78,8 @@ class Torus {
     }
   }
 
-  values(): ArrayIterator<Plankton> {
-    return this.grid.values();
+  values() {
+    return this.grid.values().map<Plankton>((x) => x & 3);
   }
 
   *entries(): Generator<[AngularPoint, Plankton], void, void> {
@@ -99,25 +91,15 @@ class Torus {
   step(n: number) {
     let skipped = false;
     for (let i = 0; i < n; ++i) {
-      if (!skipped && this.grid.every((x, i) => x === this.#previous3[i])) {
+      if (!skipped && this.grid.every((x) => (x & 3) === ((x >> 8) & 3))) {
         skipped = true;
         n = (n - i) % 4;
         i = -1;
         continue;
       }
-      [
-        this.grid,
-        this.#previous,
-        this.#previous1,
-        this.#previous2,
-        this.#previous3,
-      ] = [
-        this.#previous3,
-        this.grid,
-        this.#previous,
-        this.#previous1,
-        this.#previous2,
-      ];
+      for (const j of this.grid.keys()) {
+        this.grid[j] <<= 2
+      }
       nextHere: for (const here of this.keys()) {
         const plankton = this.getPrevious(here);
         if (plankton === Plankton.ready) {
@@ -159,7 +141,7 @@ class Torus {
         console.log("\x1b[1;1H");
         this.show();
         this.step(1);
-      }, 400);
+      }, 60);
     } finally {
       console.log("\x1b[?1049l");
     }
@@ -171,14 +153,14 @@ function partOne(torus: Torus, n = 10) {
   let result = 0;
   for (const plankton of torus.values()) {
     if (plankton === Plankton.active || plankton === Plankton.fading) {
-      result += 1;
+      result++
     }
   }
   return result;
 }
 
 function partTwo(torus: Torus) {
-  return partOne(torus, 1_000_000_000 - 10)
+  return partOne(torus, 1_000_000_000 - 10);
 }
 
 const torus = load(Deno.args[Deno.args.length - 1]);
