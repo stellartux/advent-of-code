@@ -158,6 +158,8 @@ map_grid0(Goal, Grid) :-
     ), Grid).
 
 :- meta_predicate map_grid0(3, +, -).
+%!  map_grid0(Goal, +Grid0, -Grid) is det.
+%   Goal will be called with yx coordinate as the first ag
 map_grid0(Goal, Grid0, Grid) :-
     maplist_with_nth0({Goal}/[Y, Row0, Row] >> (
         maplist_with_nth0({Goal, Y}/[X, T0, T] >> (
